@@ -1,0 +1,150 @@
+/**
+ Gradle build script for groovy automation test.
+
+ The default: gradle clean test
+ Should not have any failures so that the test can be run under jenkins.
+ The default runs api, feature, scenario, bug, focus
+ */
+
+
+buildscript {
+  repositories {
+    maven {
+      url 'https://plugins.gradle.org/m2/'
+    }
+  }
+  dependencies {
+    classpath 'net.researchgate:gradle-release:2.7.0'
+  }
+}
+
+apply plugin: 'maven'
+apply plugin: 'java'
+apply plugin: 'groovy'
+apply plugin: 'eclipse'
+apply plugin: 'idea'
+apply plugin: 'net.researchgate.release'
+apply plugin: 'maven-publish'
+
+repositories.ext.nexus = {
+    repositories.maven {
+        url "http://maven-nexus.w.com/nexus/content/repositories/releases"
+        credentials() {
+            username ''
+            password ''
+        }
+    }
+}
+
+repositories {
+    nexus()
+    mavenLocal()
+    mavenCentral()
+}
+
+/**
+ * Run acceptance test or use testGroup param to specify test group.
+ * Finally found. We can pass arguments with -D option, and translate it to systemProperties.
+ */
+test {
+    def before, after
+    description "TestNG test in izh/services"
+    // explicitly include or exclude test directories
+    include 'izh/services/**'
+    maxHeapSize = '4096m'
+    jvmArgs += [ "-XX:ParallelCMSThreads=2" ]
+    // groups are TestNG specific so they have to be in the TestNG closure
+    // TODO: Passing parameter to determine which test group to be run.
+    useTestNG() {
+        // Wihtout systemProperties, arguments are not reachable from Groovy code
+        systemProperties System.getProperties()
+        if (project.hasProperty('testGroup')) {
+            def list = testGroup.split(',')
+            def egProp = ['acceptance', 'smoke', 'api', 'feature', 'always', 'scenario', 'framework']
+            egProp.each { group ->
+                if (group in list) {
+                    println "Include $group"
+                    includeGroups group
+                } else {
+                    println "Exclude $group"
+                    excludeGroups group
+                }
+            }
+        } else {
+            includeGroups 'acceptance'
+            excludeGroups 'smoke'
+        }
+        //set TestNG output dir
+        outputDirectory = file("$project.buildDir//test-output//testng-native")
+        //required to turn on TestNG reports
+        useDefaultListeners = true
+    }
+    // show standard out and standard error of the test JVM(s) on the console
+    testLogging.showStandardStreams = true
+    // listen to events in the test execution lifecycle
+    beforeTest { descriptor ->
+        before = System.currentTimeMillis()
+    }
+    afterTest { descriptor ->
+        after = System.currentTimeMillis()
+        logger.lifecycle("${after-before}ms $descriptor")
+    }
+    // listen to standard out and standard error of the test JVM(s)
+    onOutput { descriptor, event ->
+        logger.lifecycle("$descriptor: ${event.message}")
+    }
+}
+
+dependencies {
+    compile 'javax.ws.rs:javax.ws.rs-api:2.0.1'
+    compile 'org.apache.httpcomponents:httpmime:4.3.2'
+    compile 'org.codehaus.groovy:groovy-all:2.4.15'
+    compile 'org.codehaus.groovy.modules.http-builder:http-builder:0.7.1'
+    compile 'org.codehaus.jackson:jackson-core-asl:1.9.11'
+    compile 'org.codehaus.jackson:jackson-mapper-asl:1.9.11'
+    compile 'org.codehaus.jackson:jackson-xc:1.9.11'
+    compile 'org.yaml:snakeyaml:1.14'
+    compile 'org.hamcrest:hamcrest-all:1.3'
+    compile 'commons-io:commons-io:2.6'
+    compile 'io.rest-assured:rest-assured:4.0.0'
+    compile 'io.rest-assured:json-schema-validator:4.0.0'
+    compile 'com.github.fge:json-schema-validator:2.2.6'
+    compile 'com.github.fge:json-schema-core:1.2.5'
+    compile 'com.google.code.gson:gson:2.2.4'
+//    compile ('izh.commons:izh-commons:1.0.7') {
+//        exclude group: 'com.fasterxml.jackson.core', module: 'jackson-databind'
+//    }
+    compile 'org.testng:testng:6.9.5'
+    //    compile 'junit:junit:4.11'
+    compile 'org.slf4j:slf4j-api:1.7.5'
+    compile 'org.slf4j:slf4j-log4j12:1.7.5'
+}
+
+afterReleaseBuild.dependsOn uploadArchives
+
+publishing {
+    publications {
+        maven(MavenPublication) {
+            groupId 'izh.commons'
+            artifactId 'data-driven-testing-fwk'
+        }
+    }
+}
+
+uploadArchives {
+    repositories {
+        mavenDeployer {
+            repository(url: 'http://maven-nexus.w.com/nexus/content/repositories/releases') {
+            	authentication(userName: '', password: '')
+            }
+        }
+    }
+}
+
+release {
+    failOnCommitNeeded = false
+    failOnPublishNeeded = false
+    failOnSnapshotDependencies = false
+    failOnUnversionedFiles = false
+    failOnUpdateNeeded = false
+}

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<wmWalletFinalizeResponse>
+   <requestID>0</requestID>
+   <session>
+       <sessionId>e2bb5302-4a86-4f72-a8b0-4ad49ec22676</sessionId>
+   </session>
+   <status>Success</status>
+</wmWalletFinalizeResponse>

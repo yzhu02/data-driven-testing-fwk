@@ -1,0 +1,37 @@
+{
+  "order": {
+    "orderNumber": "#generateOrderNumberForFlex()",
+    "lineItems": [
+      {
+        "lineItem": {
+          "category": "00737",
+          "department": "149",
+          "gtin": "7501031307210",
+          "productId": "00009574308",
+          "sku": "a5667523",
+          "quantity": "1",
+          "subCategory": "00000",
+          "retailPrice": 68,
+          "totalCustomerRetailPrice": 58,
+          "totalRetailPrice": 58,
+          "upc": "7501031307210"
+        }
+      },
+      {
+        "lineItem": {
+          "category": "00737",
+          "department": "149",
+          "gtin": "0750617450045",
+          "productId": "00009574505",
+          "sku": "a5667505",
+          "quantity": "1",
+          "subCategory": "00000",
+          "retailPrice": 85,
+          "totalCustomerRetailPrice": 80,
+          "totalRetailPrice": 80,
+          "upc": "0750617450045"
+        }
+      }
+    ]
+  }
+}
